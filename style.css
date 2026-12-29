@@ -1,0 +1,10 @@
+@import "tailwindcss";
+body {
+  color: #4e354f;
+  font-family: "Microsoft YaHei", sans-serif;
+  background: linear-gradient(#fff7faac, transparent 23%), url('/elysia.png') center 30% / cover fixed #f9e6ef;
+}
+h1, header div, span { font-family: Georgia, "SimSun", serif; font-weight: bold; }
+button:enabled { cursor: pointer; }
+button:enabled:hover { filter: brightness(.94); }
+form:focus-within { outline: 2px solid #db9bbd; }
