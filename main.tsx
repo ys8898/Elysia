@@ -11,7 +11,11 @@ async function post(path: string, text?: string) {
     headers: {'Content-Type': 'application/json'},
     body: text ? JSON.stringify({ text }) : undefined
   })
-  if (!response.ok) throw new Error('请求失败')
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    const message = typeof body?.detail === 'string' ? body.detail : '请求失败，请重试。'
+    throw new Error('HTTP ' + response.status + ' · ' + message)
+  }
   return response.json()
 }
 
@@ -39,8 +43,9 @@ function App() {
     try {
       setMessages(await post('chat', draft.trim()))
       setDraft('')
-    } catch {
-      setError('这次没有收到回复，请检查连接和模型配置后重试。')
+    } catch (reason) {
+      setError(reason instanceof Error && reason.message.startsWith('HTTP ')
+        ? reason.message : '预览连接中断，请刷新页面后重试。')
     } finally {
       setBusy(false)
     }

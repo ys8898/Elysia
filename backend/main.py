@@ -63,7 +63,14 @@ def reply(context):
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError()
         return answer
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        raise HTTPException(502, f'硅基流动返回 HTTP {status}，请稍后重试。') from None
+    except httpx.TimeoutException:
+        raise HTTPException(504, '等待模型回复超时，请重试。') from None
+    except httpx.RequestError:
+        raise HTTPException(502, '服务器无法连接硅基流动，请检查网络代理和证书。') from None
+    except (KeyError, IndexError, TypeError, ValueError):
         raise HTTPException(502, '模型暂时无法回复，请检查配置或重试。') from None
 
 

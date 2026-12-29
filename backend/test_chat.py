@@ -38,6 +38,7 @@ def test_payload_and_reply(client, monkeypatch):
 def test_failed_turn_is_not_saved(client, monkeypatch, failure):
     post = Mock(side_effect=[failure])
     monkeypatch.setattr(httpx, 'post', post)
-    assert client.post('/api/chat', json={'text': '你好'}).status_code == 502
+    expected_status = 504 if isinstance(failure, httpx.ReadTimeout) else 502
+    assert client.post('/api/chat', json={'text': '你好'}).status_code == expected_status
     with main.engine.connect() as connection:
         assert main.history(connection) == []
