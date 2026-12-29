@@ -11,7 +11,6 @@ from backend import config, main, repository
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    main.metadata.create_all(engine)
     monkeypatch.setattr(repository, 'engine', engine)
     monkeypatch.setattr(config, 'key', 'test-only')
     monkeypatch.setattr(config, 'model', 'test-model')
@@ -64,3 +63,26 @@ def test_recent_context_keeps_chronological_order(client, monkeypatch):
     assert len(history) == 16
     assert history[2]['content'] == '1'
     reply.assert_called_with(history[2:15])
+
+
+def test_legacy_database_upgrade(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy.db'}")
+    monkeypatch.setattr(repository, 'engine', engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            'CREATE TABLE messages (id INTEGER PRIMARY KEY, role TEXT NOT NULL, '
+            'content TEXT NOT NULL, greeting_day TEXT UNIQUE)'
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO messages VALUES (7, 'assistant', '你好', '2026-12-30')"
+        )
+    for _ in range(2):
+        with TestClient(main.app) as app:
+            assert len(app.post('/api/open?day=2026-12-30').json()['messages']) == 1
+    repository.save_turn({'role': 'user', 'content': '嗨'}, {'role': 'assistant', 'content': '嗨'})
+    with engine.connect() as connection:
+        rows = connection.exec_driver_sql('SELECT id, content, created_at FROM messages ORDER BY id').all()
+        assert rows[0] == (7, '你好', None)
+        assert len(rows) == 3
+        assert all(row.created_at for row in rows[1:])
+    engine.dispose()

@@ -32,3 +32,18 @@ npm.cmd run build
 ## 迭代流程
 
 从 main 建立短期功能分支，每次记录一条需求、验收场景、代码改动和验证结果，审查 git diff 后提交。下一课验证模型请求和失败处理。随后实现每六轮摘要、长期记忆管理和基于历史的问候。Windows 桌面封装留到 Web 功能稳定后。
+
+## v0.4.2 问候与数据库迁移
+
+修改首次和再次见面的文案，请看 backend/greetings.py。浏览器提供本地日期，repository.save_greeting 通过唯一约束处理同日并发。
+
+FastAPI 启动时自动升级 SQLite。0001 接管旧表或新建空表，0002 增加 created_at。应用写入的新消息使用 UTC，旧消息时间为空。安排更新前停服，用 SQLite backup 备份 chat.db。迁移失败时事务回滚，排查后重新启动。
+
+在 Windows 项目根目录查看版本和模型一致性：
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic current
+.\.venv\Scripts\python.exe -m alembic check
+```
+
+在数据库副本上用 alembic downgrade 0001 演练降级，再用 alembic upgrade head 恢复结构。降级会删除时间列，恢复原时间值需要使用备份。

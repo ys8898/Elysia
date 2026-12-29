@@ -1,13 +1,21 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from . import repository
 from .api import router
 from .config import root
-from .models import metadata
+from .database import upgrade
 
-metadata.create_all(repository.engine)
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    upgrade(repository.engine)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 app.include_router(router)
 
 if (root / 'dist').exists():

@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from . import config, service
+from . import config, greetings, service
 from .provider import ModelError
 
 router = APIRouter(prefix='/api')
@@ -16,7 +16,7 @@ class Turn(BaseModel):
 
 @router.post('/open')
 def open_chat(day: date):
-    return {'messages': service.open_chat(day), 'demo': config.demo_mode()}
+    return {'messages': greetings.open_chat(day), 'demo': config.demo_mode()}
 
 
 @router.post('/chat')
