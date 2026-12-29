@@ -1,8 +1,18 @@
+import sqlite3
+
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from sqlalchemy import create_engine, select
 from sqlalchemy.dialects.sqlite import insert
 
 from .config import database_url
 from .models import messages
+
+@event.listens_for(Engine, "connect")
+def enable_foreign_keys(connection, record):
+    if isinstance(connection, sqlite3.Connection):
+        connection.execute("PRAGMA foreign_keys=ON")
+
 
 engine = create_engine(database_url)
 

@@ -5,9 +5,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from . import config, greetings, service
+from . import memory_api
 from .provider import ModelError
 
 router = APIRouter(prefix='/api')
+router.include_router(memory_api.router)
 
 
 class Turn(BaseModel):
