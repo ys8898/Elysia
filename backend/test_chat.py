@@ -5,16 +5,16 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
-from backend import main
+from backend import config, main, repository
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
     main.metadata.create_all(engine)
-    monkeypatch.setattr(main, 'engine', engine)
-    monkeypatch.setattr(main, 'key', 'test-only')
-    monkeypatch.setattr(main, 'model', 'test-model')
+    monkeypatch.setattr(repository, 'engine', engine)
+    monkeypatch.setattr(config, 'key', 'test-only')
+    monkeypatch.setattr(config, 'model', 'test-model')
     with TestClient(main.app) as app:
         yield app
     engine.dispose()
@@ -40,5 +40,27 @@ def test_failed_turn_is_not_saved(client, monkeypatch, failure):
     monkeypatch.setattr(httpx, 'post', post)
     expected_status = 504 if isinstance(failure, httpx.ReadTimeout) else 502
     assert client.post('/api/chat', json={'text': '你好'}).status_code == expected_status
-    with main.engine.connect() as connection:
-        assert main.history(connection) == []
+    with repository.engine.connect() as connection:
+        assert repository.history(connection) == []
+
+
+def test_daily_greeting(client):
+    first = client.post('/api/open?day=2026-12-30').json()
+    assert len(first['messages']) == 1
+    assert client.post('/api/open?day=2026-12-30').json() == first
+    tomorrow = client.post('/api/open?day=2026-12-31').json()
+    assert len(tomorrow['messages']) == 2
+    assert tomorrow['messages'][0] == first['messages'][0]
+
+
+def test_recent_context_keeps_chronological_order(client, monkeypatch):
+    from backend import provider
+
+    reply = Mock(return_value='收到')
+    monkeypatch.setattr(provider, 'reply', reply)
+    for number in range(8):
+        response = client.post('/api/chat', json={'text': str(number)})
+    history = response.json()
+    assert len(history) == 16
+    assert history[2]['content'] == '1'
+    reply.assert_called_with(history[2:15])

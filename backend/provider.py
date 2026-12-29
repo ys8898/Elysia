@@ -1,0 +1,36 @@
+import httpx
+
+from . import config
+
+
+class ModelError(Exception):
+    def __init__(self, status, detail):
+        super().__init__(detail)
+        self.status = status
+
+
+def reply(context):
+    if config.demo_mode():
+        if any(word in context[-1]['content'] for word in ('难过', '累', '烦')):
+            return '那就先在我身边坐一会儿吧。想说的时候，我会听的。'
+        return '嗯哼，我在听呢♪ 再多告诉我一点，好吗？'
+    try:
+        response = httpx.post('https://api.siliconflow.cn/v1/chat/completions',
+                              headers={'Authorization': f'Bearer {config.key}'},
+                              json={'model': config.model, 'messages': [
+                                  {'role': 'system', 'content': config.persona}, *context]},
+                              timeout=60)
+        response.raise_for_status()
+        answer = response.json()['choices'][0]['message']['content']
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError()
+        return answer
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        raise ModelError(502, f'硅基流动返回 HTTP {status}，请稍后重试。') from None
+    except httpx.TimeoutException:
+        raise ModelError(504, '等待模型回复超时，请重试。') from None
+    except httpx.RequestError:
+        raise ModelError(502, '服务器无法连接硅基流动，请检查网络代理和证书。') from None
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise ModelError(502, '模型暂时无法回复，请检查配置或重试。') from None

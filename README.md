@@ -21,9 +21,9 @@ npm.cmd run build
 ## 跟着一条请求读代码
 
 1. 在浏览器按 F12，打开网络面板，刷新。找到 POST /api/open，查看 day 参数。main.tsx 的 useEffect 读取电脑本地日期，让午夜的划分跟随用户。
-2. 打开 backend/main.py 的 open_chat。两个标签页可能同时请求，两边都以为今天还没问候。SQLite 的 greeting_day 唯一约束加上冲突时跳过写入，让两个请求只产生一条问候。普通消息的日期列为空，可以保存多条。
-3. 在 main.tsx 的 send 中找到 POST /api/chat。后端 chat 先取得回复，再在一个事务中保存双方消息。试着断开服务发送一句话，观察草稿是否保留。恢复后重试。
-4. 练习修改 reply 的模拟回复，重启服务，验证“累”和“你好”走不同分支。用 git diff 查看变化。
+2. 打开 backend/repository.py 的 save_greeting。两个标签页可能同时请求，两边都以为今天还没问候。SQLite 的 greeting_day 唯一约束加上冲突时跳过写入，让两个请求只产生一条问候。普通消息的日期列为空，可以保存多条。
+3. 在 main.tsx 的 send 中找到 POST /api/chat。后端 service.py 的 chat 先取得回复，再在一个事务中保存双方消息。试着断开服务发送一句话，观察草稿是否保留。恢复后重试。
+4. 练习修改 backend/provider.py 中 reply 的模拟回复，重启服务，验证“累”和“你好”走不同分支。用 git diff 查看变化。
 
 ## 模型与数据
 
