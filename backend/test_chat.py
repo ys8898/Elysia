@@ -44,6 +44,7 @@ def test_daily_greeting(client):
 def test_recent_context_keeps_chronological_order(client, monkeypatch):
     from backend import provider
 
+    monkeypatch.setattr(provider, "complete", Mock(return_value="{}"))
     reply = Mock(return_value='收到')
     monkeypatch.setattr(provider, 'reply', reply)
     for number in range(8):

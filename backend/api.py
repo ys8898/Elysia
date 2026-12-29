@@ -1,11 +1,11 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from . import config, greetings, service
-from . import memory_api
+from . import memory_api, summary
 from .provider import ModelError
 
 router = APIRouter(prefix='/api')
@@ -22,8 +22,15 @@ def open_chat(day: date):
 
 
 @router.post('/chat')
-def chat(turn: Turn):
+def chat(turn: Turn, tasks: BackgroundTasks):
     try:
-        return service.chat(turn.text)
+        result = service.chat(turn.text)
+        tasks.add_task(summary.process_pending)
+        return result
     except ModelError as exc:
         raise HTTPException(exc.status, str(exc)) from None
+
+
+@router.get('/summary', tags=['记忆'])
+def summary_status():
+    return summary.status()

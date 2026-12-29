@@ -33,3 +33,10 @@ memories = Table(
     sqlite_autoincrement=True,
 )
 Index('ix_memories_category_id', memories.c.category, memories.c.id)
+
+summaries = Table(
+    'conversation_summaries', metadata,
+    Column('last_message_id', Integer, primary_key=True),
+    Column('summary', Text, nullable=False),
+    Column('created_at', DateTime, nullable=False, server_default=func.current_timestamp()),
+)

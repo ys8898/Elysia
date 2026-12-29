@@ -14,11 +14,19 @@ def reply(context):
         if any(word in context[-1]['content'] for word in ('难过', '累', '烦')):
             return '那就先在我身边坐一会儿吧。想说的时候，我会听的。'
         return '嗯哼，我在听呢♪ 再多告诉我一点，好吗？'
+    return complete(config.persona, context)
+
+
+def complete(system, context, *, structured=False):
+    payload = {'model': config.model, 'messages': [
+        {'role': 'system', 'content': system}, *context
+    ]}
+    if structured:
+        payload['response_format'] = {'type': 'json_object'}
     try:
         response = httpx.post('https://api.siliconflow.cn/v1/chat/completions',
                               headers={'Authorization': f'Bearer {config.key}'},
-                              json={'model': config.model, 'messages': [
-                                  {'role': 'system', 'content': config.persona}, *context]},
+                              json=payload,
                               timeout=60)
         response.raise_for_status()
         answer = response.json()['choices'][0]['message']['content']
