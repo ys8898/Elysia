@@ -1,19 +1,14 @@
 import json
-import logging
-from threading import Lock
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints, ValidationError
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.dialects.sqlite import insert
-from sqlalchemy.exc import SQLAlchemyError
 
-from . import config, provider, repository
+from . import provider, repository
 from .models import memories, messages, profiles, summaries
 
 BATCH_SIZE = 6
-worker = Lock()
-logger = logging.getLogger(__name__)
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
@@ -86,39 +81,17 @@ def merge_profile(db, digest):
                                           interests=digest.interests, preferences=digest.preferences))
 
 
-def persist(rows, digest):
-    with repository.engine.begin() as db:
-        checkpoint = insert(summaries).values(
-            last_message_id=rows[-1].id, summary=digest.summary
-        ).on_conflict_do_nothing()
-        if not db.execute(checkpoint).rowcount:
-            return
-        merge_profile(db, digest)
-        for fact in digest.memories:
-            existing = db.scalar(select(memories.c.id).where(
-                memories.c.category == fact.category, memories.c.content == fact.content))
-            if existing is None:
-                db.execute(memories.insert().values(
-                    **fact.model_dump(exclude={'turn'}),
-                    source_message_id=rows[2 * (fact.turn - 1)].id))
-
-
-def process_pending():
-    if config.demo_mode():
+def persist(db, rows, digest):
+    checkpoint = insert(summaries).values(
+        last_message_id=rows[-1].id, summary=digest.summary
+    ).on_conflict_do_nothing()
+    if not db.execute(checkpoint).rowcount:
         return
-    with worker:
-        try:
-            while True:
-                with repository.engine.connect() as db:
-                    previous = latest(db)
-                    query = pending_query(previous).order_by(messages.c.id).limit(2 * BATCH_SIZE)
-                    rows = db.execute(query).all()
-                if len(rows) < 2 * BATCH_SIZE:
-                    return
-                if [row.role for row in rows] != ['user', 'assistant'] * BATCH_SIZE:
-                    logger.warning('Unexpected message order in summary batch')
-                    return
-                digest = extract(previous, rows)
-                persist(rows, digest)
-        except (provider.ModelError, ValidationError, SQLAlchemyError) as exc:
-            logger.warning('Summary pending after %s', type(exc).__name__)
+    merge_profile(db, digest)
+    for fact in digest.memories:
+        existing = db.scalar(select(memories.c.id).where(
+            memories.c.category == fact.category, memories.c.content == fact.content))
+        if existing is None:
+            db.execute(memories.insert().values(
+                **fact.model_dump(exclude={'turn'}),
+                source_message_id=rows[2 * (fact.turn - 1)].id))

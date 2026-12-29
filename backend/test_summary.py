@@ -1,7 +1,7 @@
 import json
 from unittest.mock import Mock
 
-from backend import provider, summary
+from backend import provider, repository, summary_jobs
 
 
 def digest(text):
@@ -20,7 +20,7 @@ def test_rolling_summary(client, monkeypatch):
     for i in range(12):
         assert client.post('/api/chat', json={'text': str(i)}).is_success
         assert complete.call_count == (i + 1) // 6
-    summary.process_pending()
+    summary_jobs.process_pending()
     assert complete.call_count == 2
     data = json.loads(complete.call_args.args[1][0]['content'])
     assert data['previous'] == '第一批'
@@ -44,5 +44,55 @@ def test_invalid_batch_keeps_progress(client, monkeypatch):
     assert client.get('/api/summary').json()['pending_turns'] == 6
     assert client.get('/api/profile').json() is None
     assert client.get('/api/memories').json() == []
+    job = client.get("/api/summary").json()["job"]
+    assert job["state"] == "retry"
+    monkeypatch.setattr(summary_jobs, "time", lambda: job["due_at"])
+    summary_jobs.process_pending()
+    assert client.get("/api/summary").json()["pending_turns"] == 0
     client.post('/api/chat', json={'text': '继续'})
     assert client.get('/api/summary').json()['pending_turns'] == 1
+
+
+def seed_batch():
+    for i in range(6):
+        repository.save_turn({'role': 'user', 'content': str(i)}, {'role': 'assistant', 'content': '好'})
+
+
+def test_stale_owner(client, monkeypatch):
+    seed_batch()
+    clock = 1000
+    monkeypatch.setattr(summary_jobs, 'time', lambda: clock)
+
+    def compete(*args, **kwargs):
+        nonlocal clock
+        assert summary_jobs.claim() is None
+        clock += summary_jobs.LEASE_SECONDS
+        monkeypatch.setattr(provider, 'complete', Mock(return_value=digest('新结果')))
+        summary_jobs.process_pending()
+        return digest('超时旧结果')
+
+    monkeypatch.setattr(provider, 'complete', compete)
+    summary_jobs.process_pending()
+    state = summary_jobs.status()
+    assert state['latest']['summary'] == '新结果'
+    assert state['job']['attempts'] == 2
+    assert state['job']['state'] == 'done'
+
+
+def test_retry_limit_and_manual_restart(client, monkeypatch):
+    seed_batch()
+    clock = 1000
+    monkeypatch.setattr(summary_jobs, 'time', lambda: clock)
+    complete = Mock(side_effect=['{}'] * 4 + [digest('恢复')])
+    monkeypatch.setattr(provider, 'complete', complete)
+    for delay in summary_jobs.DELAYS:
+        summary_jobs.process_pending()
+        assert summary_jobs.status()['job']['due_at'] == clock + delay
+        summary_jobs.process_pending()
+        clock += delay
+    summary_jobs.process_pending()
+    assert summary_jobs.status()['job']['state'] == 'failed'
+    assert complete.call_count == 4
+    assert client.post('/api/summary/12/retry').status_code == 202
+    assert client.post('/api/summary/12/retry').status_code == 409
+    assert summary_jobs.status()['job']['state'] == 'done'

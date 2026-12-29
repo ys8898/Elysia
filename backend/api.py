@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from . import config, greetings, service
-from . import memory_api, summary
+from . import memory_api, summary_jobs
 from .provider import ModelError
 
 router = APIRouter(prefix='/api')
@@ -25,7 +25,7 @@ def open_chat(day: date):
 def chat(turn: Turn, tasks: BackgroundTasks):
     try:
         result = service.chat(turn.text)
-        tasks.add_task(summary.process_pending)
+        tasks.add_task(summary_jobs.process_pending)
         return result
     except ModelError as exc:
         raise HTTPException(exc.status, str(exc)) from None
@@ -33,4 +33,12 @@ def chat(turn: Turn, tasks: BackgroundTasks):
 
 @router.get('/summary', tags=['记忆'])
 def summary_status():
-    return summary.status()
+    return summary_jobs.status()
+
+
+@router.post('/summary/{batch}/retry', tags=['记忆'], status_code=202)
+def retry_summary(batch: int, tasks: BackgroundTasks):
+    if not summary_jobs.retry_failed(batch):
+        raise HTTPException(409, '仅可重新启动已失败的批次')
+    tasks.add_task(summary_jobs.process_pending)
+    return {'queued': batch}

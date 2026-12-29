@@ -40,3 +40,13 @@ summaries = Table(
     Column('summary', Text, nullable=False),
     Column('created_at', DateTime, nullable=False, server_default=func.current_timestamp()),
 )
+
+summary_jobs = Table(
+    'summary_jobs', metadata,
+    Column('last_message_id', Integer, primary_key=True),
+    Column('state', Text, nullable=False),
+    Column('attempts', Integer, nullable=False),
+    Column('due_at', Integer),
+    Column('error', Text),
+    Column('owner', Text),
+)
