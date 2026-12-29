@@ -12,6 +12,7 @@ from sqlalchemy import Column, Integer, MetaData, Table, Text, create_engine, se
 from sqlalchemy.dialects.sqlite import insert
 
 root = Path(__file__).resolve().parents[1]
+persona = (root / 'backend/elysia.md').read_text(encoding='utf-8').strip()
 load_dotenv(root / 'backend/.env')
 key = os.getenv('SILICONFLOW_API_KEY')
 model = os.getenv('SILICONFLOW_MODEL')
@@ -51,7 +52,6 @@ def reply(context):
         if any(word in context[-1]['content'] for word in ('难过', '累', '烦')):
             return '那就先在我身边坐一会儿吧。想说的时候，我会听的。'
         return '嗯哼，我在听呢♪ 再多告诉我一点，好吗？'
-    persona = '你是爱莉希雅，与用户是朋友。亲切好奇，偶尔俏皮，认真倾听。用简短自然的中文回应细节，避免编造共同经历。'
     try:
         response = httpx.post('https://api.siliconflow.cn/v1/chat/completions',
                               headers={'Authorization': f'Bearer {key}'},
