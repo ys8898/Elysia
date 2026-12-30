@@ -1,14 +1,20 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from . import config, greetings, service
 from . import memory_api, summary_jobs
 from .provider import ModelError
 
-router = APIRouter(prefix='/api')
+
+def check_character(x_character_id: str | None = Header(None)):
+    if x_character_id is not None and x_character_id != config.character_id:
+        raise HTTPException(409, '角色已切换，请刷新页面。')
+
+
+router = APIRouter(prefix='/api', dependencies=[Depends(check_character)])
 router.include_router(memory_api.router)
 
 

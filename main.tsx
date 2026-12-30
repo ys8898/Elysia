@@ -1,3 +1,4 @@
+import MemoryPanel from './MemoryPanel'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Flower2, Send, X } from 'lucide-react'
@@ -57,11 +58,14 @@ function App() {
 
   return <main className="flex flex-col justify-between min-h-dvh p-5 md:p-10">
     <header className="flex justify-between items-center">
-      <div className="flex gap-3 items-center text-xl tracking-widest"><Flower2/>花间絮语</div>
-      <button className="flex gap-2 items-center rounded-full bg-white/85 px-4 py-3 text-sm" onClick={() => {
+      <div className="flex gap-1 sm:gap-3 items-center sm:text-xl sm:tracking-widest"><Flower2/>花间絮语</div>
+      <nav className="flex items-center gap-2">
+      {character && <MemoryPanel character={character}/>}
+      <button className="flex gap-2 items-center rounded-full bg-white/85 px-3 py-3 text-sm" onClick={() => {
         log.current?.showModal()
         if (log.current) log.current.scrollTop = log.current.scrollHeight
       }}><BookOpen size={17}/>聊天记录</button>
+      </nav>
     </header>
     <section className="mx-auto w-full max-w-4xl rounded-3xl bg-white/90 backdrop-blur-xl shadow-xl p-6 md:px-9">
       <div className="flex items-center gap-3">

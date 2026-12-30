@@ -7,4 +7,20 @@ body {
 h1, header div, span { font-family: Georgia, "SimSun", serif; font-weight: bold; }
 button:enabled { cursor: pointer; }
 button:enabled:hover { filter: brightness(.94); }
-form:focus-within { outline: 2px solid #db9bbd; }
+main > section form:focus-within { outline: 2px solid #db9bbd; }
+.memory input, .memory textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: 1px solid #eed5e2;
+  border-radius: 12px;
+  background: white;
+}
+.memory .primary {
+  padding: 9px 18px;
+  background: #a04370;
+  color: white;
+  border-radius: 24px;
+}
+.memory button:disabled { opacity: .55; }
