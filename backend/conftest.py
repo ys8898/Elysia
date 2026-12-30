@@ -23,6 +23,7 @@ def growth_rules(monkeypatch):
     from backend import growth
 
     rules = growth.Rules(
+        stages=growth.Stages(initial=0, familiar=40, close=120, attuned=300),
         utc_offset_hours=8, daily_cap=24, first_turn_bonus=4,
         cooldown_seconds=20, shared_bonus=5, min_importance=4,
         tiers=[growth.Tier(threshold=0, points=3)])

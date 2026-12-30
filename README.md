@@ -88,3 +88,19 @@ CHARACTER_ID=elysia
 .\.venv\Scripts\python.exe -m pytest -q
 npm.cmd run build
 ```
+
+## 调整关系成长和聊天语气
+
+修改配置后重启后端。每个角色独立积累亲近度，长时间不聊天不会扣分。聊天界面不展示分数。演示模式使用固定台词，接入模型后才能体验语气变化。
+
+| 想调整的效果 | 配置位置 | 调整方法 |
+| --- | --- | --- |
+| 每轮增长速度 | [growth.toml](backend/growth.toml) 的 `tiers` | `threshold` 是该档最低分，`points` 是每轮基础奖励。可以增删档位 |
+| 每天的增长节奏 | 同一文件的顶部 | `daily_cap` 限制每日总分，`first_turn_bonus` 控制当天首轮额外奖励，`cooldown_seconds` 限制连续聊天计分频率 |
+| 共同记忆奖励 | 同一文件的顶部 | 自动总结新增的共同记忆达到 `min_importance` 时奖励 `shared_bonus`，占用原聊天日期的额度。日期按 `utc_offset_hours` 划分 |
+| 多久改变语气 | 同一文件的 `[stages]` | 初识、熟悉、亲近、默契四个下限从 0 严格递增，包含临界值 |
+| 角色如何表达亲近 | [角色文件](backend/characters/elysia.toml) 的 `[friendship]` | 分别编辑 `initial`、`familiar`、`close`、`attuned`。旧角色可省略整段并沿用原人格 |
+
+例如，将 `familiar` 从 40 调到 30，累计 35 分的角色重启后就会使用“熟悉”描述，每轮奖励保持不变。调高阶段门槛可能使语气回到较早阶段。调整奖励不会重算历史分数。
+
+每轮请求按发送前已保存的亲近度选取一条描述，与固定人格一起交给模型。当前轮获得的分数从下一轮起生效。阶段只影响朋友之间的相处方式，不能作为共同经历的依据。

@@ -15,7 +15,27 @@ class Tier(BaseModel, strict=True, extra='forbid'):
     points: NonNegativeInt
 
 
+class Stages(BaseModel, strict=True, extra='forbid'):
+    initial: NonNegativeInt
+    familiar: NonNegativeInt
+    close: NonNegativeInt
+    attuned: NonNegativeInt
+
+    @model_validator(mode='after')
+    def validate_thresholds(self):
+        if not (0 == self.initial < self.familiar < self.close < self.attuned):
+            raise ValueError('相处阶段门槛须从 0 开始严格递增')
+        return self
+
+    def select(self, familiarity: int) -> str:
+        for name, minimum in reversed(self.model_dump().items()):
+            if familiarity >= minimum:
+                return name
+        raise ValueError('亲近度不能为负数')
+
+
 class Rules(BaseModel, strict=True, extra='forbid'):
+    stages: Stages
     utc_offset_hours: int = Field(ge=-12, le=14)
     daily_cap: NonNegativeInt
     first_turn_bonus: NonNegativeInt

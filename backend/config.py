@@ -14,6 +14,13 @@ key = os.getenv('SILICONFLOW_API_KEY')
 model = os.getenv('SILICONFLOW_MODEL')
 
 
+class Friendship(BaseModel, extra='forbid', str_strip_whitespace=True, str_min_length=1):
+    initial: str
+    familiar: str
+    close: str
+    attuned: str
+
+
 class Character(BaseModel, extra='forbid', str_min_length=1):
     name: str
     alias: str
@@ -23,6 +30,7 @@ class Character(BaseModel, extra='forbid', str_min_length=1):
     demo: str
     comfort: str
     persona: str
+    friendship: Friendship | None = None
 
 
 def load_character(identifier):
