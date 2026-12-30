@@ -57,3 +57,15 @@ memory_usage = Table(
     Column('last_used_at', DateTime, nullable=False),
     Column('recent_uses', Float, nullable=False),
 )
+
+relationship = Table(
+    'relationship', metadata,
+    Column('id', Integer, primary_key=True),
+    Column('turn_count', Integer, nullable=False, server_default='0'),
+    Column('first_turn_at', DateTime),
+    Column('last_turn_at', DateTime),
+    Column('familiarity', Integer, nullable=False, server_default='0'),
+    CheckConstraint('id = 1', name='single_relationship'),
+    CheckConstraint('turn_count >= 0', name='valid_turn_count'),
+    CheckConstraint("typeof(familiarity) = 'integer' AND familiarity >= 0", name='valid_familiarity'),
+)

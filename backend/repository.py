@@ -8,6 +8,7 @@ from sqlalchemy.dialects.sqlite import insert
 
 from .config import database_url
 from .models import messages
+from .relationship import record_turn_in
 
 @event.listens_for(Engine, "connect")
 def enable_foreign_keys(connection, record):
@@ -55,6 +56,7 @@ def recent_dialogue():
 def save_turn(user, assistant, used_ids=()):
     with engine.begin() as connection:
         connection.execute(messages.insert(), [user, assistant])
+        record_turn_in(connection)
         if used_ids:
             from .retrieval import record_use_in
             now = datetime.now(timezone.utc).replace(tzinfo=None)
