@@ -26,3 +26,19 @@ def test_memory_lifecycle(client):
         assert client.delete(url).status_code == 204
     assert client.put(url, json=data).status_code == 404
     assert client.get('/api/memories').json() == []
+
+
+def test_stale_panel_cannot_change_current_character(client):
+    from backend import config
+
+    current = {'X-Character-Id': config.character_id}
+    stale = {'X-Character-Id': config.character_id + '-old'}
+    data = {'category': 'personal', 'content': '喜欢雨天'}
+    entry = client.post('/api/memories', json=data, headers=current).json()
+    url = f"/api/memories/{entry['id']}"
+    assert client.get('/api/memories', headers=stale).status_code == 409
+    assert client.delete(url, headers=stale).status_code == 409
+    assert client.put('/api/profile', json={'nickname': '旧角色'}, headers=stale).status_code == 409
+    assert client.get('/api/profile', headers=current).json() is None
+    assert client.get('/api/memories', headers=current).json() == [entry]
+    assert client.delete(url, headers=current).status_code == 204
