@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy.exc import IntegrityError
 
-from . import memory_store
+from . import memory_store, retrieval
 
 router = APIRouter(tags=['记忆'])
 Category = Literal['personal', 'shared']
@@ -68,3 +68,21 @@ def replace_memory(memory_id: MemoryId, memory: Memory):
 @router.delete('/memories/{memory_id}', status_code=204)
 def delete_memory(memory_id: MemoryId):
     memory_store.delete_memory(memory_id)
+
+
+class Search(BaseModel, extra='forbid'):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+@router.post('/memories/search')
+def search_memories(request: Search):
+    """预览匹配结果和评分，查询不计入使用次数。"""
+    return retrieval.search(request.query, request.limit)
+
+
+@router.post('/memories/{memory_id}/use', status_code=204)
+def mark_used(memory_id: MemoryId):
+    """记录一次实际引用，降低近期重复提及的权重。"""
+    if not retrieval.record_use(memory_id):
+        raise HTTPException(404, '记忆不存在')

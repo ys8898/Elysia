@@ -1,4 +1,4 @@
-from sqlalchemy import Index, CheckConstraint, ForeignKey, JSON, Column, DateTime, Integer, func, MetaData, Table, Text
+from sqlalchemy import Float, Index, CheckConstraint, ForeignKey, JSON, Column, DateTime, Integer, func, MetaData, Table, Text
 
 metadata = MetaData()
 messages = Table('messages', metadata,
@@ -49,4 +49,11 @@ summary_jobs = Table(
     Column('due_at', Integer),
     Column('error', Text),
     Column('owner', Text),
+)
+
+memory_usage = Table(
+    'memory_usage', metadata,
+    Column('memory_id', Integer, ForeignKey('memories.id', ondelete='CASCADE'), primary_key=True),
+    Column('last_used_at', DateTime, nullable=False),
+    Column('recent_uses', Float, nullable=False),
 )
