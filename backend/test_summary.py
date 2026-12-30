@@ -2,6 +2,7 @@ import json
 from unittest.mock import Mock
 
 from backend import provider, repository, summary_jobs
+from backend.relationship import read_in
 
 
 def digest(text):
@@ -11,7 +12,9 @@ def digest(text):
     })
 
 
-def test_rolling_summary(client, monkeypatch):
+def test_rolling_summary(client, monkeypatch, growth_rules):
+    growth_rules.first_turn_bonus = 0
+    growth_rules.tiers[0].points = 0
     monkeypatch.setattr(provider, 'reply', lambda context: provider.Reply(answer='好'))
     complete = Mock(side_effect=[digest('第一批'), digest('第二批')])
     monkeypatch.setattr(provider, 'complete', complete)
@@ -32,6 +35,8 @@ def test_rolling_summary(client, monkeypatch):
     saved = client.get('/api/memories').json()
     assert len(saved) == 1
     assert saved[0]['source_message_id'] == 4
+    with repository.engine.connect() as db:
+        assert read_in(db)["familiarity"] == 5
 
 
 def test_invalid_batch_keeps_progress(client, monkeypatch):

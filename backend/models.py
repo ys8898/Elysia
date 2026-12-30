@@ -69,3 +69,11 @@ relationship = Table(
     CheckConstraint('turn_count >= 0', name='valid_turn_count'),
     CheckConstraint("typeof(familiarity) = 'integer' AND familiarity >= 0", name='valid_familiarity'),
 )
+
+daily_growth = Table(
+    'daily_growth', metadata,
+    Column('day', Text, primary_key=True),
+    Column('points', Integer, nullable=False),
+    Column('last_counted_turn', DateTime),
+    CheckConstraint('points >= 0', name='nonnegative_growth'),
+)

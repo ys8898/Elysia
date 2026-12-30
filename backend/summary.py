@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.dialects.sqlite import insert
 
-from . import provider, repository
+from . import growth, provider, repository
 from .models import memories, messages, profiles, summaries
 
 BATCH_SIZE = 6
@@ -92,6 +92,10 @@ def persist(db, rows, digest):
         existing = db.scalar(select(memories.c.id).where(
             memories.c.category == fact.category, memories.c.content == fact.content))
         if existing is None:
+            source = rows[2 * (fact.turn - 1)]
             db.execute(memories.insert().values(
                 **fact.model_dump(exclude={'turn'}),
-                source_message_id=rows[2 * (fact.turn - 1)].id))
+                source_message_id=source.id))
+            if (fact.category == 'shared' and fact.importance >= growth.rules.min_importance
+                    and source.created_at is not None):
+                growth.award_in(db, source.created_at, shared=True)

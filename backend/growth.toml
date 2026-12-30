@@ -1,0 +1,16 @@
+# 修改后重启后端。仅影响之后的结算，不重算已获得的亲近度。
+# 所有奖励共用每日上限。按固定 UTC 偏移划分日期，默认北京时间。
+utc_offset_hours = 8
+daily_cap = 24
+first_turn_bonus = 4       # 当天第一次成功聊天额外奖励
+cooldown_seconds = 20      # 同一天内，距离上次计分聊天不足此时间则跳过
+shared_bonus = 5           # 自动总结新增的每条重要共同记忆，按来源消息日期结算
+min_importance = 4         # 共同记忆重要性门槛，取值 1 至 5
+
+# 以本轮开始前的亲近度选档。从 0 开始，门槛递增，单轮奖励不递增。
+# 可直接增删整行。分值均为非负整数，设为 0 可关闭相应奖励。
+tiers = [
+    { threshold = 0, points = 3 },
+    { threshold = 100, points = 2 },
+    { threshold = 300, points = 1 },
+]
