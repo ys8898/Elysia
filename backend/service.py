@@ -1,8 +1,10 @@
-from . import provider, repository
+from . import context, provider, repository
 
 
 def chat(text: str):
-    recent = repository.recent_messages(12)
-    user = {'role': 'user', 'content': text}
-    answer = provider.reply([*recent, user])
-    return repository.save_turn(user, {'role': 'assistant', 'content': answer})
+    request = context.build(text)
+    reply = provider.reply(request)
+    used = request.candidates.intersection(reply.used_ids)
+    return repository.save_turn(
+        request.messages[-1], {'role': 'assistant', 'content': reply.answer}, used
+    )

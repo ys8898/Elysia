@@ -27,7 +27,7 @@ npm.cmd run build
 
 ## 模型与数据
 
-默认使用固定的演示台词。接入硅基流动时，复制 backend/.env.example 为 backend/.env，填入密钥和账户可用的对话模型 ID，重启后端。此时用户新消息和最近 12 条消息会发送到硅基流动。聊天原文保存在根目录 chat.db。完整历史会返回给界面，当前规模适合个人试用。
+默认使用固定的演示台词。接入硅基流动时，复制 backend/.env.example 为 backend/.env，填入密钥和账户可用的对话模型 ID，重启后端。聊天会向硅基流动发送角色设定、画像、摘要、相关记忆、最近六轮对话和新消息。聊天原文保存在根目录 chat.db。完整历史会返回给界面，当前规模适合个人试用。
 
 ## 迭代流程
 
@@ -35,7 +35,7 @@ npm.cmd run build
 
 ## v0.4.2 问候与数据库迁移
 
-修改首次和再次见面的文案，请看 backend/greetings.py。浏览器提供本地日期，repository.save_greeting 通过唯一约束处理同日并发。
+修改问候文案请看 backend/characters/elysia.toml，问候时机由 backend/greetings.py 管理。浏览器提供本地日期，repository.save_greeting 通过唯一约束处理同日并发。
 
 FastAPI 启动时自动升级 SQLite。0001 接管旧表或新建空表，0002 增加 created_at。应用写入的新消息使用 UTC，旧消息时间为空。安排更新前停服，用 SQLite backup 备份 chat.db。迁移失败时事务回滚，排查后重新启动。
 
@@ -47,3 +47,11 @@ FastAPI 启动时自动升级 SQLite。0001 接管旧表或新建空表，0002 �
 ```
 
 在数据库副本上用 alembic downgrade 0001 演练降级，再用 alembic upgrade head 恢复结构。降级会删除时间列，恢复原时间值需要使用备份。
+
+## v0.4.7 切换角色
+
+1. 使用 Python 3.11 及以上版本。复制 backend/characters/elysia.toml 为 backend/characters/lin.toml。文件名是角色 ID，使用小写英文字母、数字、下划线或短横线。
+2. 编辑 name、alias、persona、first、returning、demo、comfort 和 portrait。新图片放入 public，路径写成 /lin.png。新增或替换图片后执行 npm.cmd run build。
+3. 在 backend/.env 中设置 CHARACTER_ID=lin，重启后端并刷新页面。一次运行一个角色。默认 elysia 使用 chat.db，lin 使用 chat.db.lin.db，画像、对话、摘要和记忆各自独立。切回 elysia 即可继续旧对话。修改同一角色的语气时保留文件名。
+
+backend/context.py 负责拼装背景资料。命中记忆时，模型返回自然回复和引用编号，只有候选范围内的引用会随聊天一起写入使用记录。

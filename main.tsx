@@ -5,11 +5,11 @@ import './style.css'
 
 type Message = { role: 'assistant' | 'user', content: string }
 
-async function post(path: string, text?: string) {
+async function post(path: string, text?: string, character_id?: string) {
   const response = await fetch('/api/' + path, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: text ? JSON.stringify({ text }) : undefined
+    body: text ? JSON.stringify({ text, character_id }) : undefined
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
@@ -20,6 +20,7 @@ async function post(path: string, text?: string) {
 }
 
 function App() {
+  const [character, setCharacter] = useState<{id: string, name: string, alias: string, portrait: string}>()
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [demo, setDemo] = useState(false)
@@ -30,6 +31,9 @@ function App() {
   useEffect(() => {
     const day = new Date().toLocaleDateString('sv-SE')
     post('open?day=' + day).then(data => {
+      setCharacter(data.character)
+      document.title = data.character.name + ' · 花间絮语'
+      document.body.style.setProperty('--portrait', 'url("' + data.character.portrait + '")')
       setMessages(data.messages)
       setDemo(data.demo)
     }).catch(() => setError('连接失败，请刷新页面重试。'))
@@ -41,7 +45,7 @@ function App() {
     setBusy(true)
     setError('')
     try {
-      setMessages(await post('chat', draft.trim()))
+      setMessages(await post('chat', draft.trim(), character?.id))
       setDraft('')
     } catch (reason) {
       setError(reason instanceof Error && reason.message.startsWith('HTTP ')
@@ -61,8 +65,8 @@ function App() {
     </header>
     <section className="mx-auto w-full max-w-4xl rounded-3xl bg-white/90 backdrop-blur-xl shadow-xl p-6 md:px-9">
       <div className="flex items-center gap-3">
-        <h1 className="text-xl tracking-widest text-[#a04370]">爱莉希雅</h1>
-        <span className="italic tracking-widest text-[#ab6589]">Elysia</span>
+        <h1 className="text-xl tracking-widest text-[#a04370]">{character?.name}</h1>
+        <span className="italic tracking-widest text-[#ab6589]">{character?.alias}</span>
         {demo && <small className="ml-auto">模拟回复</small>}
       </div>
       <p aria-live="polite" className="my-4 min-h-12 max-h-[25dvh] overflow-auto text-lg whitespace-pre-wrap wrap-anywhere">
@@ -77,7 +81,7 @@ function App() {
     <dialog ref={log} className="m-auto rounded-3xl w-[92%] max-w-lg max-h-[75dvh] px-6 pb-5 backdrop:bg-black/25">
       <div className="flex justify-between sticky top-0 bg-white py-5">聊天记录<button aria-label="关闭" onClick={() => log.current?.close()}><X/></button></div>
       {messages.map((message, index) => <p key={index} className="mb-5 whitespace-pre-wrap wrap-anywhere">
-        <strong className="block text-pink-800">{message.role === 'user' ? '你' : '爱莉希雅'}</strong>{message.content}
+        <strong className="block text-pink-800">{message.role === 'user' ? '你' : character?.name}</strong>{message.content}
       </p>)}
     </dialog>
   </main>

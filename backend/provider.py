@@ -1,4 +1,5 @@
 import httpx
+from pydantic import BaseModel, Field, ValidationError
 
 from . import config
 
@@ -9,12 +10,22 @@ class ModelError(Exception):
         self.status = status
 
 
+class Reply(BaseModel, strict=True, str_strip_whitespace=True):
+    answer: str = Field(min_length=1)
+    used_ids: list[int] = Field(default_factory=list)
+
+
 def reply(context):
     if config.demo_mode():
-        if any(word in context[-1]['content'] for word in ('难过', '累', '烦')):
-            return '那就先在我身边坐一会儿吧。想说的时候，我会听的。'
-        return '嗯哼，我在听呢♪ 再多告诉我一点，好吗？'
-    return complete(config.persona, context)
+        sad = any(word in context.messages[-1]['content'] for word in ('难过', '累', '烦'))
+        return Reply(answer=config.character.comfort if sad else config.character.demo)
+    raw = complete(context.system, context.messages, structured=bool(context.candidates))
+    if not context.candidates:
+        return Reply(answer=raw)
+    try:
+        return Reply.model_validate_json(raw)
+    except ValidationError:
+        raise ModelError(502, '模型回复格式异常，请重试。') from None
 
 
 def complete(system, context, *, structured=False):

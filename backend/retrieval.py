@@ -67,11 +67,15 @@ def record_use(memory_id):
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     with repository.engine.begin() as db:
         db.exec_driver_sql('BEGIN IMMEDIATE')
-        if not db.scalar(select(memories.c.id).where(memories.c.id == memory_id)):
-            return False
-        row = db.execute(select(memory_usage).where(memory_usage.c.memory_id == memory_id)).first()
-        recent = row.recent_uses * decay(now, row.last_used_at, 1) if row else 0
-        values = dict(last_used_at=now, recent_uses=recent + 1)
-        db.execute(insert(memory_usage).values(memory_id=memory_id, **values)
-                   .on_conflict_do_update(index_elements=['memory_id'], set_=values))
-        return True
+        return record_use_in(db, memory_id, now)
+
+
+def record_use_in(db, memory_id, now):
+    if not db.scalar(select(memories.c.id).where(memories.c.id == memory_id)):
+        return False
+    row = db.execute(select(memory_usage).where(memory_usage.c.memory_id == memory_id)).first()
+    recent = row.recent_uses * decay(now, row.last_used_at, 1) if row else 0
+    values = dict(last_used_at=now, recent_uses=recent + 1)
+    db.execute(insert(memory_usage).values(memory_id=memory_id, **values)
+               .on_conflict_do_update(index_elements=['memory_id'], set_=values))
+    return True

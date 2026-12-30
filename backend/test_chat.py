@@ -45,14 +45,14 @@ def test_recent_context_keeps_chronological_order(client, monkeypatch):
     from backend import provider
 
     monkeypatch.setattr(provider, "complete", Mock(return_value="{}"))
-    reply = Mock(return_value='收到')
+    reply = Mock(return_value=provider.Reply(answer='收到'))
     monkeypatch.setattr(provider, 'reply', reply)
     for number in range(8):
         response = client.post('/api/chat', json={'text': str(number)})
     history = response.json()
     assert len(history) == 16
     assert history[2]['content'] == '1'
-    reply.assert_called_with(history[2:15])
+    assert reply.call_args.args[0].messages == history[2:15]
 
 
 def test_legacy_database_upgrade(tmp_path, monkeypatch):

@@ -12,7 +12,7 @@ def digest(text):
 
 
 def test_rolling_summary(client, monkeypatch):
-    monkeypatch.setattr(provider, 'reply', lambda context: '好')
+    monkeypatch.setattr(provider, 'reply', lambda context: provider.Reply(answer='好'))
     complete = Mock(side_effect=[digest('第一批'), digest('第二批')])
     monkeypatch.setattr(provider, 'complete', complete)
     client.put('/api/profile', json={'nickname': '阿青'})
@@ -35,7 +35,7 @@ def test_rolling_summary(client, monkeypatch):
 
 
 def test_invalid_batch_keeps_progress(client, monkeypatch):
-    monkeypatch.setattr(provider, 'reply', lambda context: '好')
+    monkeypatch.setattr(provider, 'reply', lambda context: provider.Reply(answer='好'))
     invalid = json.loads(digest('错误'))
     invalid['memories'][0]['turn'] = 7
     monkeypatch.setattr(provider, 'complete', Mock(side_effect=[json.dumps(invalid), digest('成功')]))
